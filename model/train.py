@@ -10,8 +10,10 @@ you never have to retrain just to run inference.
 Quick smoke test:
     python model/train.py --max-train 500 --max-eval 200 --epochs 1
 
-Real run:
-    python model/train.py --max-train 60000 --max-eval 8000 --epochs 3
+Real run (reads up to 512 tokens of each post, extra YTA weighting to fight the
+NTA lean; see cluster/train_classifier.sh to run it on the Rosie T4):
+    python model/train.py --max-train 60000 --max-eval 8000 --epochs 3 \
+        --max-len 512 --batch-size 16 --yta-boost 1.5
 """
 from __future__ import annotations
 
@@ -57,9 +59,11 @@ def main():
     ap.add_argument("--max-train", type=int, default=60000)
     ap.add_argument("--max-eval", type=int, default=8000)
     ap.add_argument("--epochs", type=float, default=3.0)
-    ap.add_argument("--batch-size", type=int, default=32)
+    ap.add_argument("--batch-size", type=int, default=16)      # 16 fits a 16GB T4 at max-len 512
     ap.add_argument("--lr", type=float, default=2e-5)          # full fine-tune LR
-    ap.add_argument("--max-len", type=int, default=256)
+    ap.add_argument("--max-len", type=int, default=512)        # read more of the post body (was 256)
+    ap.add_argument("--yta-boost", type=float, default=1.0,
+                    help="multiply the YTA class weight to fight the NTA lean (try 1.5-2.0)")
     ap.add_argument("--out", default=MODEL_DIR)
     args = ap.parse_args()
 
@@ -73,6 +77,9 @@ def main():
     print(f"  train={len(tr_txt)}  val={len(va_txt)}")
     cw = class_weights(tr_lab)
     print(f"  class weights NTA/YTA: {cw[0]:.3f} / {cw[1]:.3f}")
+    if args.yta_boost != 1.0:
+        cw[1] *= args.yta_boost      # lean the model toward catching YTA (fights the NTA bias)
+        print(f"  YTA weight boosted x{args.yta_boost} -> NTA/YTA: {cw[0]:.3f} / {cw[1]:.3f}")
 
     tok = AutoTokenizer.from_pretrained(args.base_model)
 
@@ -87,7 +94,12 @@ def main():
     model = AutoModelForSequenceClassification.from_pretrained(
         args.base_model, num_labels=2, id2label=ID2LABEL, label2id=LABEL2ID)
 
-    use_bf16 = torch.cuda.is_available()
+    # Mixed precision: bf16 needs Ampere+ (e.g. RTX 4070). Tesla T4 (Rosie) is
+    # Turing -> bf16 is unsupported there and would crash, so fall back to fp16.
+    use_cuda = torch.cuda.is_available()
+    use_bf16 = use_cuda and torch.cuda.is_bf16_supported()
+    use_fp16 = use_cuda and not use_bf16
+    print(f"mixed precision: {'bf16' if use_bf16 else 'fp16' if use_fp16 else 'off'}")
     targs = TrainingArguments(
         output_dir=os.path.join(OUT_DIR, "trainer_tmp"),
         num_train_epochs=args.epochs,
@@ -100,6 +112,7 @@ def main():
         save_strategy="no",
         logging_steps=50,
         bf16=use_bf16,
+        fp16=use_fp16,
         report_to="none",
     )
 

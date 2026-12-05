@@ -32,7 +32,7 @@ def load_model(model_dir=MODEL_DIR):
 
 
 @torch.no_grad()
-def predict(tok, model, text, max_len=256):
+def predict(tok, model, text, max_len=512):
     enc = tok(text, truncation=True, max_length=max_len, return_tensors="pt")
     enc = {k: v.to(model.device) for k, v in enc.items()}
     probs = torch.softmax(model(**enc).logits, dim=-1)[0].tolist()

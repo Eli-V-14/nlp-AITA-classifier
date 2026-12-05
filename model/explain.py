@@ -34,7 +34,7 @@ def _device(model):
 
 
 @torch.no_grad()
-def classify(tok, model, text, max_len=256):
+def classify(tok, model, text, max_len=512):
     enc = tok(text, truncation=True, max_length=max_len, return_tensors="pt").to(model.device)
     probs = torch.softmax(model(**enc).logits, dim=-1)[0].tolist()
     pred = int(max(range(len(probs)), key=lambda i: probs[i]))
