@@ -221,6 +221,10 @@ __marimo__/
 *.jsonl
 processed/
 
+# cluster training data: trimmed, public Reddit data, tracked so Rosie can git pull it
+!data/posts.jsonl
+!data/explanations.jsonl
+
 # generated outputs go to out/ — large files stay ignored, small samples are committed
 out/*.log
 out/*_scan.json
