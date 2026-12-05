@@ -90,6 +90,35 @@ You can also open `test_model.ipynb` with the `.venv` kernel if you would rather
 
 Training settings are `roberta-base`, full fine-tune, a random 60,000 post subset of the train split, 3 epochs, batch size 32, learning rate 2e-5, max length 256 tokens, and class weights of 0.670 for NTA and 1.969 for YTA. Add `--max-train 500 --max-eval 200 --epochs 1` for a quick smoke test.
 
+## Running the web UI
+
+`model/serve.py` is a small local web app that puts the whole system in the browser: you paste a post, it predicts the verdict with the classifier and writes the argument for that verdict with the explanation generator. It is the same `classifier -> generator` pipeline as `model/explain.py`, just with a page around it.
+
+**Prerequisites.** Both trained models must be present: the classifier in `out/model/` and the explanation generator in `out/explainer/` (see "Getting the model and the data" above, and `cluster/README.md` for training the explainer). Install the packages — `flask` is in `requirements.txt`, so a normal `pip install -r requirements.txt` covers it.
+
+**Start the server:**
+
+```bash
+.venv/Scripts/python.exe model/serve.py
+```
+
+It loads both models once (this takes a few seconds), then prints the address. Open it in a browser:
+
+```
+http://127.0.0.1:5000
+```
+
+Paste a post, click **Get verdict** (or press Ctrl+Enter), and the verdict, class probabilities, and explanation appear below. The dropdown lets you force a side (NTA or YTA) to see the argument for the other verdict; when a side is forced the classifier is skipped, so no probabilities are shown.
+
+**Options:**
+
+```bash
+.venv/Scripts/python.exe model/serve.py --port 8000     # use a different port
+.venv/Scripts/python.exe model/serve.py --host 0.0.0.0  # reachable from other devices on your network
+```
+
+By default the server binds to `127.0.0.1`, so it is only reachable from your own machine. Use `--host 0.0.0.0` only on a trusted network — it exposes the app to anyone who can reach your IP, and this is a development server (Flask's built-in one), not meant for public deployment. Stop the server with Ctrl+C.
+
 ## Example inputs and outputs
 
 Input:

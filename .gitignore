@@ -241,5 +241,5 @@ out/explainer_tmp/
 out/*.log
 out/model/
 out/explainer/
-out/*.zip
+*.zip
 .hf_cache
