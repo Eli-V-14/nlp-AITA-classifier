@@ -6,7 +6,7 @@ big advantage: the job runs under the scheduler, detached from any laptop or
 app session, so it will not die if you close your computer.
 
 The same approach works for the classifier (`model/train.py`) -- just swap the
-command at the bottom of the `.sbatch` file.
+command at the bottom of the `.sh` file.
 
 ## What runs where
 
@@ -36,7 +36,7 @@ command at the bottom of the `.sbatch` file.
    ```
 
 3. **Copy the data up** into `data/` (or edit the `DATA`/`EXPL` paths in the
-   `.sbatch`). Run this from your own machine with the Passport attached:
+   `.sh`). Run this from your own machine with the Passport attached:
    ```bash
    rsync -avP "D:/MSOE/CSC/NLP Data/processed/posts.jsonl"        user@cluster:~/nlp-AITA-classifier/data/
    rsync -avP "D:/MSOE/CSC/NLP Data/processed/explanations.jsonl" user@cluster:~/nlp-AITA-classifier/data/
@@ -51,14 +51,14 @@ command at the bottom of the `.sbatch` file.
      AutoModelForSeq2SeqLM.from_pretrained('facebook/bart-base'); \
      AutoTokenizer.from_pretrained('facebook/bart-base')"
    ```
-   Then uncomment `export TRANSFORMERS_OFFLINE=1` in the `.sbatch` so the job
+   Then uncomment `export TRANSFORMERS_OFFLINE=1` in the `.sh` so the job
    never tries to download anything.
 
 ## Submit and watch
 
 From the repo root on the cluster:
 ```bash
-sbatch cluster/train_explainer.sbatch
+sbatch cluster/train_explainer.sh
 squeue --me                       # see it queued / running
 tail -f out/explainer_<jobid>.log # follow the training log
 ```
@@ -71,7 +71,7 @@ rsync -avP user@cluster:~/nlp-AITA-classifier/out/explainer/ ./out/explainer/
 ```
 Then run inference locally with `model/explain.py`.
 
-## Lines to edit in `train_explainer.sbatch`
+## Lines to edit in `train_explainer.sh`
 
 Everything marked `EDIT`:
 - `--partition` -- your cluster's GPU partition/queue name.

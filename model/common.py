@@ -119,8 +119,11 @@ def load_explanations(expl_path: str, posts_path: str, split: str | None = None,
     """
     import random
 
-    # 1) read the explanation targets (small file, ~50k lines)
-    want = {}
+    # 1) read the explanation targets (small file, ~50k lines). A post can have
+    #    more than one agreeing top comment -- we keep them all as separate
+    #    targets, which roughly doubles the training data.
+    expls = []
+    needed = set()
     with open(expl_path, "rb") as f:
         for line in f:
             if not line.strip():
@@ -135,7 +138,8 @@ def load_explanations(expl_path: str, posts_path: str, split: str | None = None,
                 continue
             if (rec.get("score") or 0) < min_score:
                 continue
-            want[pid] = rec                       # one explanation per post
+            expls.append(rec)
+            needed.add(pid)
 
     # 2) pull the matching post text out of the big posts file
     posts = {}
@@ -148,16 +152,18 @@ def load_explanations(expl_path: str, posts_path: str, split: str | None = None,
             except Exception:
                 continue
             pid = rec.get("id")
-            if pid in want and pid not in posts:
+            if pid in needed and pid not in posts:
                 posts[pid] = rec
 
-    # 3) assemble pairs, assign each a hashed split, keep the one asked for
+    # 3) assemble pairs, assign each a hashed split (by post id, so a post's
+    #    several comments stay on the same side), keep the split asked for
     rng = random.Random(seed)
     inputs: list[str] = []
     targets: list[str] = []
     labels: list[str] = []
     seen = 0
-    for pid, erec in want.items():
+    for erec in expls:
+        pid = erec.get("post_id")
         prec = posts.get(pid)
         if prec is None:
             continue

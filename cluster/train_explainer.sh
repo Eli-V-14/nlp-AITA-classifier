@@ -8,7 +8,7 @@
 # partition and module names).
 #
 # Submit from the repo root:
-#     sbatch cluster/train_explainer.sbatch
+#     sbatch cluster/train_explainer.sh
 # Watch it:
 #     squeue --me
 #     tail -f out/explainer_<jobid>.log
@@ -17,12 +17,12 @@
 
 # ---- SLURM directives -------------------------------------------------------
 #SBATCH --job-name=aita-explainer
-#SBATCH --partition=teaching          # EDIT: your GPU partition/queue name
-#SBATCH --gres=gpu:1                   # one GPU is plenty for bart-base
-#SBATCH --cpus-per-task=8              # data loading / tokenizing
-#SBATCH --mem=32G
-#SBATCH --time=04:00:00                # wall-clock cap; 3 epochs fits well under this
-#SBATCH --output=out/explainer_%j.log  # %j = job id; stdout+stderr go here
+#SBATCH --partition=teaching            # Rosie GPU partition (Tesla T4)
+#SBATCH --gpus=1                         # Rosie uses --gpus (not --gres=gpu:)
+#SBATCH --cpus-per-task=4                # data loading / tokenizing
+#SBATCH --mem=32G                        # the join holds ~50k posts in memory
+#SBATCH --time=06:00:00                  # T4 is slower than a desktop GPU; headroom for 3 epochs
+#SBATCH --output=out/explainer_%j.log    # %j = job id; stdout+stderr go here
 
 set -euo pipefail
 

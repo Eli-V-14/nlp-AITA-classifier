@@ -75,7 +75,12 @@ def main():
 
     model = AutoModelForSeq2SeqLM.from_pretrained(args.base_model)
 
-    use_bf16 = torch.cuda.is_available()
+    # bf16 needs Ampere+ (e.g. an RTX 4070); a Tesla T4 is Turing and only does
+    # fp16. Pick whichever the GPU actually supports so this runs on both.
+    use_cuda = torch.cuda.is_available()
+    use_bf16 = use_cuda and torch.cuda.is_bf16_supported()
+    use_fp16 = use_cuda and not use_bf16
+    print(f"mixed precision: {'bf16' if use_bf16 else 'fp16' if use_fp16 else 'off'}")
     targs = Seq2SeqTrainingArguments(
         output_dir=os.path.join(OUT_DIR, "explainer_tmp"),
         num_train_epochs=args.epochs,
@@ -88,6 +93,7 @@ def main():
         save_strategy="no",
         logging_steps=50,
         bf16=use_bf16,
+        fp16=use_fp16,
         report_to="none",
     )
 
