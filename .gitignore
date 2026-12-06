@@ -240,6 +240,8 @@ out/trainer_tmp/
 out/explainer_tmp/
 out/*.log
 out/model/
+out/model_512/
 out/explainer/
 *.zip
+*.tgz
 .hf_cache

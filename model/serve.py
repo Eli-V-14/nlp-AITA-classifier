@@ -13,7 +13,8 @@ not want to reload per request). Then every request is just a forward pass.
     python model/serve.py --host 0.0.0.0  # expose on your network (see README)
 
 See README.md ("Running the web UI") for setup. The models must already be in
-out/model/ and out/explainer/ -- see cluster/README.md for how to train them.
+out/model_512/ (or pass --classifier) and out/explainer/ -- see cluster/README.md
+for how to train them.
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ from flask import Flask, jsonify, request
 from transformers import (AutoTokenizer, AutoModelForSequenceClassification,
                           AutoModelForSeq2SeqLM)
 
-from common import MODEL_DIR, EXPLAINER_DIR, ID2LABEL, format_explainer_input
+from common import MODEL_DIR, EXPLAINER_DIR, OUT_DIR, ID2LABEL, format_explainer_input
 from explain import DISCLAIMER, _device, classify, explain
 
 app = Flask(__name__)
@@ -265,7 +266,9 @@ def main():
     ap.add_argument("--host", default="127.0.0.1",
                     help="bind address (default 127.0.0.1 = this machine only)")
     ap.add_argument("--port", type=int, default=5000)
-    ap.add_argument("--classifier", default=MODEL_DIR)
+    ap.add_argument("--classifier", default=os.path.join(OUT_DIR, "model_512"),
+                    help="verdict classifier dir (default: out/model_512, the "
+                         "512-token retrain; use out/model for the 256 prototype)")
     ap.add_argument("--explainer", default=EXPLAINER_DIR)
     args = ap.parse_args()
 
